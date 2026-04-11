@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RansomLab · Cybersecurity Encryption Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --fuchsia:     #F8395A;
+      --fuchsia-dim: #7a1a2a;
+      --fuchsia-glow:rgba(248,57,90,0.25);
+      --ice:         #B3D1ED;
+      --ice-dim:     #5a8cad;
+      --ice-glow:    rgba(179,209,237,0.18);
+      --bg:          #080b10;
+      --surface:     #0d1117;
+      --surface2:    #121820;
+      --border:      rgba(179,209,237,0.1);
+      --text:        #dce8f5;
+      --muted:       #5a7a95;
+      --mono:        'JetBrains Mono', monospace;
+      --sans:        'Syne', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── GRID BG ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(179,209,237,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(179,209,237,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── SCANLINES ── */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 3px,
+        rgba(0,0,0,0.08) 3px, rgba(0,0,0,0.08) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: relative;
+      padding: 32px 48px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      z-index: 10;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 38px; height: 38px;
+      background: var(--fuchsia);
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      animation: pulse-icon 3s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulse-icon {
+      0%,100% { box-shadow: 0 0 0 0 var(--fuchsia-glow); }
+      50%      { box-shadow: 0 0 24px 8px var(--fuchsia-glow); }
+    }
+
+    .logo-text {
+      font-family: var(--sans);
+      font-weight: 800;
+      font-size: 22px;
+      letter-spacing: -0.5px;
+      color: #fff;
+    }
+
+    .logo-text span { color: var(--fuchsia); }
+
+    .badge {
+      font-size: 10px;
+      font-family: var(--mono);
+      color: var(--fuchsia);
+      border: 1px solid var(--fuchsia-dim);
+      padding: 3px 8px;
+      letter-spacing: 1.5px;
+      background: rgba(248,57,90,0.06);
+    }
+
+    .header-info {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+      line-height: 1.6;
+    }
+
+    .header-info strong { color: var(--ice); }
+
+    /* ── MAIN LAYOUT ── */
+    main {
+      position: relative;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 32px 80px;
+      z-index: 1;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      text-align: center;
+      margin-bottom: 48px;
+      animation: fadeDown 0.6s ease both;
+    }
+
+    @keyframes fadeDown {
+      from { opacity:0; transform: translateY(-20px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+
+    .hero-tag {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--ice);
+      border: 1px solid var(--border);
+      padding: 4px 14px;
+      margin-bottom: 20px;
+      background: var(--ice-glow);
+    }
+
+    .hero h1 {
+      font-family: var(--sans);
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -1px;
+      color: #fff;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 .accent { color: var(--fuchsia); }
+
+    .hero p {
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 580px;
+      margin: 0 auto;
+      line-height: 1.8;
+    }
+
+    .hero p strong { color: var(--ice); }
+
+    /* ── DISCLAIMER BOX ── */
+    .disclaimer {
+      margin: 24px auto 0;
+      max-width: 640px;
+      padding: 12px 18px;
+      border: 1px solid var(--fuchsia-dim);
+      background: rgba(248,57,90,0.05);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 11px;
+      color: #c06070;
+      line-height: 1.6;
+      text-align: left;
+    }
+
+    .disclaimer-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+    /* ── TABS ── */
+    .tab-wrapper {
+      display: flex;
+      gap: 0;
+      margin-bottom: 0;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 1px;
+      padding: 14px 28px;
+      cursor: pointer;
+      position: relative;
+      transition: color 0.25s;
+      text-transform: uppercase;
+    }
+
+    .tab-btn::after {
+      content: '';
+      position: absolute;
+      bottom: -1px; left: 0; right: 0;
+      height: 2px;
+      background: var(--fuchsia);
+      transform: scaleX(0);
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    .tab-btn.active {
+      color: #fff;
+    }
+
+    .tab-btn.active::after { transform: scaleX(1); }
+
+    .tab-btn:not(.active):hover { color: var(--ice); }
+
+    .tab-indicator {
+      display: inline-block;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--fuchsia);
+      margin-right: 8px;
+      animation: blink 1.2s step-start infinite;
+    }
+
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* ── TAB PANELS ── */
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.4s ease both;
+    }
+
+    .tab-panel.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity:0; transform: translateY(8px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+
+    /* ── PANEL LAYOUT ── */
+    .panel-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 28px;
+    }
+
+    @media (max-width: 700px) {
+      .panel-grid { grid-template-columns: 1fr; }
+      header { padding: 20px 20px 16px; flex-direction: column; align-items: flex-start; }
+      main { padding: 24px 16px 60px; }
+    }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--fuchsia), transparent);
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+
+    .card:hover::before { opacity: 1; }
+
+    .card-full { grid-column: 1 / -1; }
+
+    .card-label {
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--fuchsia);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-label::before {
+      content: '';
+      display: inline-block;
+      width: 16px; height: 1px;
+      background: var(--fuchsia);
+    }
+
+    .card-title {
+      font-family: var(--sans);
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 18px;
+    }
+
+    /* ── DROP ZONE ── */
+    .drop-zone {
+      border: 1.5px dashed rgba(179,209,237,0.2);
+      background: rgba(179,209,237,0.02);
+      padding: 36px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.dragover {
+      border-color: var(--ice);
+      background: var(--ice-glow);
+    }
+
+    .drop-zone.dragover { transform: scale(1.01); }
+
+    .drop-zone input[type="file"] {
+      position: absolute; inset: 0;
+      opacity: 0; cursor: pointer;
+      width: 100%; height: 100%;
+    }
+
+    .drop-icon {
+      font-size: 32px;
+      margin-bottom: 10px;
+      display: block;
+      filter: grayscale(0.4);
+    }
+
+    .drop-text {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .drop-text strong { color: var(--ice); display: block; font-size: 13px; margin-bottom: 4px; }
+
+    /* ── FILE LIST ── */
+    #file-list {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      animation: slideIn 0.25s ease both;
+    }
+
+    @keyframes slideIn {
+      from { opacity:0; transform: translateX(-10px); }
+      to   { opacity:1; transform: translateX(0); }
+    }
+
+    .file-item-icon { font-size: 14px; }
+    .file-item-name { flex: 1; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-item-size { color: var(--muted); flex-shrink: 0; }
+    .file-item-remove {
+      background: none; border: none;
+      color: var(--muted); cursor: pointer;
+      font-size: 14px; line-height: 1;
+      transition: color 0.2s;
+      flex-shrink: 0;
+    }
+    .file-item-remove:hover { color: var(--fuchsia); }
+
+    /* ── KEY DISPLAY ── */
+    .key-display {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .key-value {
+      flex: 1;
+      font-size: 11px;
+      color: var(--ice);
+      word-break: break-all;
+      line-height: 1.5;
+    }
+
+    .key-empty { color: var(--muted); font-style: italic; }
+
+    .copy-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 5px 10px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: all 0.2s;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .copy-btn:hover { border-color: var(--ice); color: var(--ice); }
+    .copy-btn.copied { border-color: var(--fuchsia); color: var(--fuchsia); }
+
+    /* ── ALGORITHM INFO ── */
+    .algo-info {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .algo-chip {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .algo-chip-label {
+      font-size: 9px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .algo-chip-value {
+      font-size: 12px;
+      color: var(--ice);
+      font-weight: 500;
+    }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 28px;
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      border: none;
+      cursor: pointer;
+      transition: all 0.25s;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.08);
+      transform: translateX(-100%);
+      transition: transform 0.3s;
+    }
+
+    .btn:hover::before { transform: translateX(0); }
+
+    .btn-primary {
+      background: var(--fuchsia);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: #e02548; box-shadow: 0 0 24px var(--fuchsia-glow); }
+    .btn-primary:disabled { background: var(--fuchsia-dim); cursor: not-allowed; opacity: 0.6; }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--ice);
+      border: 1px solid var(--ice-dim);
+    }
+
+    .btn-secondary:hover { border-color: var(--ice); background: var(--ice-glow); }
+    .btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-ice {
+      background: var(--ice);
+      color: #080b10;
+      font-weight: 700;
+    }
+
+    .btn-ice:hover { background: #cce0f5; box-shadow: 0 0 24px var(--ice-glow); }
+    .btn-ice:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ── TERMINAL ── */
+    .terminal {
+      background: #050709;
+      border: 1px solid var(--border);
+      padding: 16px;
+      font-size: 11px;
+      line-height: 1.8;
+      height: 200px;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .terminal::before {
+      content: '● ● ●';
+      position: absolute;
+      top: 10px; left: 14px;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 6px;
+    }
+
+    .terminal-inner {
+      margin-top: 22px;
+    }
+
+    .t-line { display: flex; gap: 8px; align-items: flex-start; }
+    .t-prompt { color: var(--fuchsia); flex-shrink: 0; }
+    .t-text { color: var(--text); }
+    .t-success { color: #22c55e; }
+    .t-warn { color: var(--fuchsia); }
+    .t-info { color: var(--ice); }
+    .t-dim { color: var(--muted); }
+
+    .terminal-cursor {
+      display: inline-block;
+      width: 7px; height: 13px;
+      background: var(--fuchsia);
+      animation: blink 0.8s step-start infinite;
+      vertical-align: middle;
+      margin-left: 2px;
+    }
+
+    /* ── PROGRESS ── */
+    .progress-wrap {
+      margin-top: 16px;
+      display: none;
+    }
+
+    .progress-wrap.visible { display: block; }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .progress-label span:last-child { color: var(--ice); }
+
+    .progress-bar-bg {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      height: 6px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--fuchsia), #ff6b9d);
+      width: 0%;
+      transition: width 0.1s linear;
+      box-shadow: 0 0 10px var(--fuchsia-glow);
+      position: relative;
+    }
+
+    .progress-bar-fill::after {
+      content: '';
+      position: absolute;
+      right: 0; top: 0; bottom: 0;
+      width: 20px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4));
+      animation: shimmer 0.8s ease-in-out infinite;
+    }
+
+    @keyframes shimmer { 50% { opacity: 0; } }
+
+    /* ── HEX DUMP ── */
+    .hex-dump {
+      background: #050709;
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      font-size: 10px;
+      line-height: 1.7;
+      max-height: 160px;
+      overflow-y: auto;
+      overflow-x: auto;
+      display: none;
+    }
+
+    .hex-dump.visible { display: block; }
+
+    .hex-row { display: flex; gap: 12px; white-space: nowrap; }
+    .hex-addr { color: var(--muted); flex-shrink: 0; width: 50px; }
+    .hex-bytes { color: var(--ice); flex: 1; letter-spacing: 0.5px; }
+    .hex-ascii { color: #4a6a80; flex-shrink: 0; width: 130px; }
+
+    .hex-section-label {
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: var(--fuchsia);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--fuchsia-dim);
+    }
+
+    /* ── KEY INPUT (Decryptor) ── */
+    .key-input-wrap { position: relative; }
+
+    .key-input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--ice);
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.25s;
+      letter-spacing: 0.5px;
+    }
+
+    .key-input::placeholder { color: var(--muted); }
+    .key-input:focus { border-color: var(--ice-dim); }
+    .key-input.valid { border-color: #22c55e; }
+    .key-input.invalid { border-color: var(--fuchsia); }
+
+    /* ── RANSOM MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.85);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--fuchsia-dim);
+      max-width: 560px;
+      width: 100%;
+      position: relative;
+      transform: scale(0.9) translateY(20px);
+      transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+      box-shadow: 0 0 80px rgba(248,57,90,0.2);
+      overflow: hidden;
+    }
+
+    .modal-overlay.open .modal { transform: scale(1) translateY(0); }
+
+    .modal-red-bar {
+      height: 3px;
+      background: linear-gradient(90deg, var(--fuchsia), #ff6b9d, var(--fuchsia));
+      background-size: 200% 100%;
+      animation: bar-slide 2s linear infinite;
+    }
+
+    @keyframes bar-slide {
+      0%   { background-position: 0% 0%; }
+      100% { background-position: 200% 0%; }
+    }
+
+    .modal-body {
+      padding: 32px 36px 36px;
+    }
+
+    .modal-skull {
+      font-size: 48px;
+      text-align: center;
+      margin-bottom: 20px;
+      animation: shake-skull 0.5s ease 0.3s both;
+    }
+
+    @keyframes shake-skull {
+      0%  { transform: rotate(-5deg) scale(0.5); opacity:0; }
+      60% { transform: rotate(3deg) scale(1.1); }
+      100%{ transform: rotate(0) scale(1); opacity:1; }
+    }
+
+    .modal-title {
+      font-family: var(--sans);
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--fuchsia);
+      text-align: center;
+      margin-bottom: 6px;
+      letter-spacing: -0.5px;
+    }
+
+    .modal-subtitle {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 24px;
+      letter-spacing: 1px;
+    }
+
+    .modal-note {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--fuchsia);
+      padding: 16px 18px;
+      font-size: 12px;
+      color: #c0c8d0;
+      line-height: 1.8;
+      margin-bottom: 20px;
+      white-space: pre-line;
+    }
+
+    .modal-key-box {
+      background: rgba(248,57,90,0.06);
+      border: 1px solid var(--fuchsia-dim);
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .modal-key-label {
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      color: var(--fuchsia);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .modal-key-value {
+      font-size: 11px;
+      color: #fff;
+      word-break: break-all;
+      line-height: 1.6;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 14px; right: 16px;
+      background: none; border: none;
+      color: var(--muted); font-size: 18px;
+      cursor: pointer; line-height: 1;
+      transition: color 0.2s;
+    }
+    .modal-close:hover { color: #fff; }
+
+    .modal-timer {
+      font-family: var(--mono);
+      font-size: 28px;
+      color: var(--fuchsia);
+      text-align: center;
+      letter-spacing: 4px;
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+
+    /* ── STATUS BADGE ── */
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      letter-spacing: 1px;
+      padding: 4px 10px;
+      border: 1px solid;
+    }
+
+    .status.success { color: #22c55e; border-color: #15532e; background: rgba(34,197,94,0.06); }
+    .status.error   { color: var(--fuchsia); border-color: var(--fuchsia-dim); background: rgba(248,57,90,0.06); }
+    .status.idle    { color: var(--muted); border-color: var(--border); }
+
+    .status-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+    /* ── GLITCH TEXT ── */
+    @keyframes glitch {
+      0%,100% { text-shadow: none; transform: none; }
+      20%      { text-shadow: 2px 0 var(--fuchsia), -2px 0 var(--ice); transform: translateX(1px); }
+      40%      { text-shadow: -2px 0 var(--fuchsia), 2px 0 var(--ice); transform: translateX(-1px); }
+      60%      { text-shadow: 2px 0 var(--ice), -2px 0 var(--fuchsia); transform: translateX(0); }
+    }
+
+    .glitch { animation: glitch 4s step-end infinite; }
+
+    /* ── FOOTER ── */
+    footer {
+      position: relative;
+      text-align: center;
+      padding: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      z-index: 1;
+    }
+
+    footer strong { color: var(--ice); }
+
+    /* ── RESULT ITEMS ── */
+    .result-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      animation: slideIn 0.3s ease both;
+    }
+
+    .result-item .ri-name { flex: 1; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .result-item .ri-status { color: #22c55e; flex-shrink: 0; font-size: 10px; }
+    .result-item .ri-dl {
+      background: none; border: 1px solid var(--border);
+      color: var(--ice); font-family: var(--mono);
+      font-size: 9px; padding: 4px 8px;
+      cursor: pointer; letter-spacing: 1px;
+      transition: all 0.2s; flex-shrink: 0;
+    }
+    .result-item .ri-dl:hover { border-color: var(--ice); background: var(--ice-glow); }
+
+    #enc-results, #dec-results { display: flex; flex-direction: column; gap: 8px; margin-top: 0; }
+
+    /* stats */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 0;
+    }
+
+    .stat-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-box-val {
+      font-family: var(--sans);
+      font-size: 22px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .stat-box-val.red { color: var(--fuchsia); }
+    .stat-box-val.blue { color: var(--ice); }
+
+    .stat-box-label {
+      font-size: 9px;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    /* dec drop */
+    #dec-file-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .mt8 { margin-top: 8px; }
+    .mt12 { margin-top: 12px; }
+    .mt16 { margin-top: 16px; }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .label-row .card-label { margin-bottom: 0; }
+  </style>
+</head>
+<body>
+
+<!-- ── RANSOM MODAL ── -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-red-bar"></div>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-body">
+      <div class="modal-skull">💀</div>
+      <div class="modal-title glitch">YOUR FILES HAVE BEEN ENCRYPTED</div>
+      <div class="modal-subtitle">— RANSOMLAB SIMULATION · EDUCATIONAL ONLY —</div>
+
+      <div class="modal-timer" id="modal-timer">00:59:59</div>
+
+      <div class="modal-note" id="modal-note">All selected files have been encrypted using
+AES-256-GCM — a military-grade symmetric cipher.
+
+Without the decryption key, your files are
+mathematically unrecoverable.
+
+This is a SAFE SIMULATION. No actual harm was done.
+This tool demonstrates how real ransomware operates
+to help you understand the threat landscape.</div>
+
+      <div class="modal-key-box">
+        <div style="flex:1">
+          <div class="modal-key-label">🔑 Your Decryption Key</div>
+          <div class="modal-key-value" id="modal-key-value">—</div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary" style="font-size:11px" onclick="closeModal()">Close Notice</button>
+        <button class="btn btn-primary" style="font-size:11px" onclick="copyModalKey()">Copy Key & Go Decrypt →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── HEADER ── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🔒</div>
+    <div>
+      <div class="logo-text">Ransom<span>Lab</span></div>
+    </div>
+    <div class="badge">EDU ONLY</div>
+  </div>
+  <div class="header-info">
+    <strong>AES-256-GCM · Web Crypto API</strong><br>
+    100% Client-Side · No Server · No Upload
+  </div>
+</header>
+
+<!-- ── MAIN ── -->
+<main>
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-tag">CYBERSECURITY EDUCATION TOOL</div>
+    <h1>See How <span class="accent">Ransomware</span><br>Actually Works</h1>
+    <p>
+      A <strong>safe, browser-only</strong> simulation of symmetric file encryption.
+      Encrypts files using real AES-256-GCM — the same algorithm used in real ransomware —
+      entirely in your browser. No files leave your device.
+    </p>
+    <div class="disclaimer">
+      <span class="disclaimer-icon">⚠️</span>
+      <span>
+        <strong>Educational purposes only.</strong> This tool runs 100% locally in your browser.
+        No files are uploaded to any server. Encryption/decryption happens entirely via the <strong>Web Crypto API</strong>.
+        Save your decryption key — it cannot be recovered if lost.
+      </span>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tab-wrapper">
+    <button class="tab-btn active" id="tab-enc" onclick="switchTab('enc')">
+      <span class="tab-indicator"></span>Encryptor
+    </button>
+    <button class="tab-btn" id="tab-dec" onclick="switchTab('dec')">
+      Decryptor
+    </button>
+  </div>
+
+  <!-- ════════ ENCRYPTOR PANEL ════════ -->
+  <div class="tab-panel active" id="panel-enc">
+    <div class="panel-grid">
+
+      <!-- Drop Zone -->
+      <div class="card">
+        <div class="card-label">Step 01</div>
+        <div class="card-title">Select Files to Encrypt</div>
+        <div class="drop-zone" id="drop-zone">
+          <input type="file" id="file-input" multiple accept="*/*" onchange="handleFiles(this.files)"/>
+          <span class="drop-icon">📂</span>
+          <div class="drop-text">
+            <strong>Drop files here or click to browse</strong>
+            Supports any file type · Processed locally
+          </div>
+        </div>
+        <div id="file-list"></div>
+      </div>
+
+      <!-- Key & Algo -->
+      <div class="card">
+        <div class="card-label">Step 02</div>
+        <div class="card-title">Encryption Key</div>
+
+        <div style="font-size:11px; color:var(--muted); margin-bottom:10px; line-height:1.7">
+          A unique <span style="color:var(--ice)">256-bit AES key</span> is generated per session.
+          Copy and save it — you'll need it to decrypt.
+        </div>
+
+        <div class="key-display" id="key-display">
+          <div class="key-value key-empty" id="key-value-display">Key generates when you encrypt ↓</div>
+          <button class="copy-btn" id="copy-btn" onclick="copyKey()" disabled>COPY</button>
+        </div>
+
+        <div class="algo-info">
+          <div class="algo-chip">
+            <div class="algo-chip-label">Algorithm</div>
+            <div class="algo-chip-value">AES-GCM</div>
+          </div>
+          <div class="algo-chip">
+            <div class="algo-chip-label">Key Size</div>
+            <div class="algo-chip-value">256-bit</div>
+          </div>
+          <div class="algo-chip">
+            <div class="algo-chip-label">IV Size</div>
+            <div class="algo-chip-value">96-bit</div>
+          </div>
+        </div>
+
+        <div class="mt16" style="font-size:10px; color:var(--muted); line-height:1.7; padding:10px; background:var(--surface2); border:1px solid var(--border);">
+          🔐 Each file gets its own random <span style="color:var(--ice)">Initialization Vector (IV)</span> prepended to the ciphertext.
+          The IV is public — only the key must stay secret.
+        </div>
+      </div>
+
+      <!-- Hex Preview -->
+      <div class="card card-full">
+        <div class="label-row">
+          <div class="card-label" style="margin-bottom:0">Hex Dump Preview</div>
+          <div id="hex-filename" style="font-size:10px; color:var(--muted)">— No file selected —</div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:0">
+          <div>
+            <div class="hex-section-label">▶ Original Bytes (Plaintext)</div>
+            <div class="hex-dump visible" id="hex-plain">
+              <div style="color:var(--muted); font-size:11px; padding:8px 0">Select a file to preview its raw bytes...</div>
+            </div>
+          </div>
+          <div>
+            <div class="hex-section-label">🔒 Encrypted Bytes (Ciphertext)</div>
+            <div class="hex-dump visible" id="hex-cipher">
+              <div style="color:var(--muted); font-size:11px; padding:8px 0">Encrypted preview appears after encryption...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Terminal -->
+      <div class="card card-full">
+        <div class="card-label">Encryption Log</div>
+        <div class="terminal" id="terminal">
+          <div class="terminal-inner" id="terminal-inner">
+            <div class="t-line">
+              <span class="t-prompt">$</span>
+              <span class="t-text">RansomLab v1.0 · Web Crypto API · AES-256-GCM<span class="terminal-cursor"></span></span>
+            </div>
+            <div class="t-line">
+              <span class="t-prompt">#</span>
+              <span class="t-dim">Waiting for file selection...</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-wrap" id="enc-progress">
+          <div class="progress-label">
+            <span id="enc-progress-label">Encrypting...</span>
+            <span id="enc-progress-pct">0%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="enc-progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="card">
+        <div class="card-label">Step 03</div>
+        <div class="card-title">Encrypt & Download</div>
+        <button class="btn btn-primary" id="enc-btn" onclick="startEncryption()" disabled>
+          🔒 Encrypt All Files
+        </button>
+        <div class="mt8" style="font-size:10px; color:var(--muted); line-height:1.6">
+          Files will be downloaded as <span style="color:var(--fuchsia)">.locked</span> — 
+          a bundle file containing IV + ciphertext.
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="card">
+        <div class="card-label">Output</div>
+        <div class="card-title">Encrypted Files</div>
+        <div id="enc-results">
+          <div style="font-size:11px; color:var(--muted)">No files encrypted yet.</div>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /panel-enc -->
+
+  <!-- ════════ DECRYPTOR PANEL ════════ -->
+  <div class="tab-panel" id="panel-dec">
+    <div class="panel-grid">
+
+      <!-- Drop locked files -->
+      <div class="card">
+        <div class="card-label">Step 01</div>
+        <div class="card-title">Load Encrypted Files</div>
+        <div class="drop-zone" id="dec-drop-zone">
+          <input type="file" id="dec-file-input" multiple accept=".locked" onchange="handleDecFiles(this.files)"/>
+          <span class="drop-icon">🔒</span>
+          <div class="drop-text">
+            <strong>Drop .locked files here</strong>
+            Only files encrypted by RansomLab can be decrypted
+          </div>
+        </div>
+        <div id="dec-file-list" class="mt8"></div>
+      </div>
+
+      <!-- Key entry -->
+      <div class="card">
+        <div class="card-label">Step 02</div>
+        <div class="card-title">Enter Decryption Key</div>
+
+        <div style="font-size:11px; color:var(--muted); margin-bottom:10px; line-height:1.7">
+          Paste the <span style="color:var(--ice)">256-bit key</span> that was generated during encryption.
+          The key is case-sensitive and must be exact.
+        </div>
+
+        <div class="key-input-wrap">
+          <textarea
+            class="key-input"
+            id="dec-key-input"
+            rows="4"
+            placeholder="Paste your base64-encoded decryption key here..."
+            oninput="validateKey(this)"
+            style="resize:vertical; line-height:1.7;"
+          ></textarea>
+        </div>
+
+        <div class="mt8" id="key-status">
+          <span class="status idle"><span class="status-dot"></span>Awaiting key input</span>
+        </div>
+
+        <div class="mt16">
+          <button class="btn btn-ice" id="paste-key-btn" onclick="pasteKey()" style="margin-bottom:8px">
+            📋 Paste from Clipboard
+          </button>
+          <button class="btn btn-secondary" onclick="clearDecryptor()">
+            Clear All
+          </button>
+        </div>
+      </div>
+
+      <!-- Dec Terminal -->
+      <div class="card card-full">
+        <div class="card-label">Decryption Log</div>
+        <div class="terminal" id="dec-terminal">
+          <div class="terminal-inner" id="dec-terminal-inner">
+            <div class="t-line">
+              <span class="t-prompt">$</span>
+              <span class="t-text">RansomLab Decryptor · AES-256-GCM<span class="terminal-cursor"></span></span>
+            </div>
+            <div class="t-line">
+              <span class="t-prompt">#</span>
+              <span class="t-dim">Load .locked files and enter decryption key to begin...</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-wrap" id="dec-progress">
+          <div class="progress-label">
+            <span id="dec-progress-label">Decrypting...</span>
+            <span id="dec-progress-pct">0%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="dec-progress-fill" style="background:linear-gradient(90deg,var(--ice),#e0f0ff); box-shadow:0 0 10px var(--ice-glow)"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dec Actions -->
+      <div class="card">
+        <div class="card-label">Step 03</div>
+        <div class="card-title">Decrypt & Recover</div>
+        <button class="btn btn-ice" id="dec-btn" onclick="startDecryption()" disabled>
+          🔓 Decrypt All Files
+        </button>
+        <div class="mt8" style="font-size:10px; color:var(--muted); line-height:1.6">
+          Recovered files will be downloaded with their <span style="color:var(--ice)">original names and extensions</span>.
+        </div>
+      </div>
+
+      <!-- Dec Results -->
+      <div class="card">
+        <div class="card-label">Output</div>
+        <div class="card-title">Recovered Files</div>
+        <div id="dec-results">
+          <div style="font-size:11px; color:var(--muted)">No files decrypted yet.</div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="card card-full" id="dec-stats-card" style="display:none">
+        <div class="card-label">Session Statistics</div>
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-box-val blue" id="stat-total">0</div>
+            <div class="stat-box-label">Files Processed</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-val" style="color:#22c55e" id="stat-ok">0</div>
+            <div class="stat-box-label">Successfully Decrypted</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-val red" id="stat-fail">0</div>
+            <div class="stat-box-label">Failed (Wrong Key)</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /panel-dec -->
+
+</main>
+
+<footer>
+  RansomLab · Built with <strong>Web Crypto API</strong> · 100% Client-Side · No Data Leaves Your Browser
+</footer>
+
+<script>
+// ════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════
+let selectedFiles   = [];
+let encryptedKey    = null; // CryptoKey object
+let encryptedKeyB64 = null; // base64 string for display
+let lockedFiles     = [];   // [{name, data: ArrayBuffer}]
+let timerInterval   = null;
+
+// ════════════════════════════════════════════════
+//  TABS
+// ════════════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+
+// ════════════════════════════════════════════════
+//  FILE HANDLING (ENCRYPTOR)
+// ════════════════════════════════════════════════
+function handleFiles(files) {
+  for (const f of files) {
+    if (!selectedFiles.find(x => x.name === f.name && x.size === f.size)) {
+      selectedFiles.push(f);
+    }
+  }
+  renderFileList();
+  updateEncBtn();
+  if (selectedFiles.length > 0) {
+    previewHexOfFirst();
+    termLog(`[+] ${selectedFiles.length} file(s) queued for encryption`, 't-info');
+  }
+}
+
+function renderFileList() {
+  const el = document.getElementById('file-list');
+  if (selectedFiles.length === 0) { el.innerHTML = ''; return; }
+  el.innerHTML = selectedFiles.map((f, i) => `
+    <div class="file-item" id="fitem-${i}">
+      <span class="file-item-icon">${fileIcon(f.name)}</span>
+      <span class="file-item-name" title="${f.name}">${f.name}</span>
+      <span class="file-item-size">${fmtSize(f.size)}</span>
+      <button class="file-item-remove" onclick="removeFile(${i})" title="Remove">✕</button>
+    </div>
+  `).join('');
+}
+
+function removeFile(i) {
+  selectedFiles.splice(i, 1);
+  renderFileList();
+  updateEncBtn();
+  if (selectedFiles.length > 0) previewHexOfFirst();
+  else {
+    document.getElementById('hex-plain').innerHTML = '<div style="color:var(--muted);font-size:11px;padding:8px 0">Select a file to preview its raw bytes...</div>';
+    document.getElementById('hex-filename').textContent = '— No file selected —';
+  }
+}
+
+function fileIcon(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  const map = { jpg:'🖼️', jpeg:'🖼️', png:'🖼️', gif:'🖼️', webp:'🖼️', pdf:'📄', txt:'📝',
+                doc:'📝', docx:'📝', mp3:'🎵', mp4:'🎬', zip:'📦', json:'📋', csv:'📊',
+                html:'🌐', js:'⚙️', locked:'🔒' };
+  return map[ext] || '📁';
+}
+
+function fmtSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1024*1024) return (b/1024).toFixed(1) + ' KB';
+  return (b/1024/1024).toFixed(2) + ' MB';
+}
+
+function updateEncBtn() {
+  document.getElementById('enc-btn').disabled = selectedFiles.length === 0;
+}
+
+// ════════════════════════════════════════════════
+//  HEX DUMP
+// ════════════════════════════════════════════════
+async function previewHexOfFirst() {
+  if (selectedFiles.length === 0) return;
+  const f = selectedFiles[0];
+  document.getElementById('hex-filename').textContent = f.name;
+  const buf = await f.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  document.getElementById('hex-plain').innerHTML = renderHexDump(bytes.slice(0, 128));
+}
+
+function renderHexDump(bytes) {
+  let out = '';
+  const rows = Math.ceil(bytes.length / 16);
+  for (let r = 0; r < rows; r++) {
+    const slice = bytes.slice(r*16, r*16+16);
+    const addr  = (r*16).toString(16).padStart(4,'0').toUpperCase();
+    const hex   = Array.from(slice).map(b => b.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+    const ascii = Array.from(slice).map(b => (b >= 32 && b < 127) ? String.fromCharCode(b) : '·').join('');
+    out += `<div class="hex-row">
+      <span class="hex-addr">${addr}</span>
+      <span class="hex-bytes">${hex.padEnd(47)}</span>
+      <span class="hex-ascii">${ascii}</span>
+    </div>`;
+  }
+  return out;
+}
+
+// ════════════════════════════════════════════════
+//  TERMINAL LOGGING
+// ════════════════════════════════════════════════
+function termLog(msg, cls='t-text', panel='enc') {
+  const id = panel === 'enc' ? 'terminal-inner' : 'dec-terminal-inner';
+  const inner = document.getElementById(id);
+
+  // remove cursor from last line
+  inner.querySelectorAll('.terminal-cursor').forEach(c => c.remove());
+
+  const line = document.createElement('div');
+  line.className = 't-line';
+  line.innerHTML = `
+    <span class="t-prompt">${cls === 't-dim' ? '#' : '>'}</span>
+    <span class="${cls}">${msg}<span class="terminal-cursor"></span></span>
+  `;
+  inner.appendChild(line);
+
+  const term = panel === 'enc'
+    ? document.getElementById('terminal')
+    : document.getElementById('dec-terminal');
+  term.scrollTop = term.scrollHeight;
+}
+
+async function termTypeLog(msg, cls='t-text', delay=18, panel='enc') {
+  return new Promise(resolve => {
+    const id = panel === 'enc' ? 'terminal-inner' : 'dec-terminal-inner';
+    const inner = document.getElementById(id);
+    inner.querySelectorAll('.terminal-cursor').forEach(c => c.remove());
+
+    const line = document.createElement('div');
+    line.className = 't-line';
+    const prompt = document.createElement('span');
+    prompt.className = 't-prompt';
+    prompt.textContent = '>';
+    const text = document.createElement('span');
+    text.className = cls;
+    const cursor = document.createElement('span');
+    cursor.className = 'terminal-cursor';
+
+    line.appendChild(prompt);
+    line.appendChild(text);
+    text.appendChild(cursor);
+    inner.appendChild(line);
+
+    const term = panel === 'enc'
+      ? document.getElementById('terminal')
+      : document.getElementById('dec-terminal');
+
+    let i = 0;
+    const tick = setInterval(() => {
+      if (i < msg.length) {
+        cursor.insertAdjacentText('beforebegin', msg[i]);
+        i++;
+        term.scrollTop = term.scrollHeight;
+      } else {
+        clearInterval(tick);
+        resolve();
+      }
+    }, delay);
+  });
+}
+
+// ════════════════════════════════════════════════
+//  PROGRESS BAR
+// ════════════════════════════════════════════════
+function setProgress(pct, label, panel='enc') {
+  const wrap  = document.getElementById(panel + '-progress');
+  const fill  = document.getElementById(panel + '-progress-fill');
+  const pctEl = document.getElementById(panel + '-progress-pct');
+  const lblEl = document.getElementById(panel + '-progress-label');
+  wrap.classList.add('visible');
+  fill.style.width = pct + '%';
+  pctEl.textContent = Math.round(pct) + '%';
+  if (label) lblEl.textContent = label;
+}
+
+function hideProgress(panel='enc') {
+  document.getElementById(panel + '-progress').classList.remove('visible');
+}
+
+// ════════════════════════════════════════════════
+//  CRYPTO — KEY GENERATION
+// ════════════════════════════════════════════════
+async function generateKey() {
+  return await crypto.subtle.generateKey(
+    { name: 'AES-GCM', length: 256 },
+    true,
+    ['encrypt', 'decrypt']
+  );
+}
+
+async function exportKeyB64(key) {
+  const raw = await crypto.subtle.exportKey('raw', key);
+  return btoa(String.fromCharCode(...new Uint8Array(raw)));
+}
+
+async function importKeyB64(b64) {
+  const raw = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  return await crypto.subtle.importKey(
+    'raw', raw, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']
+  );
+}
+
+// ════════════════════════════════════════════════
+//  CRYPTO — ENCRYPT / DECRYPT
+// ════════════════════════════════════════════════
+async function encryptFile(key, arrayBuffer) {
+  const iv         = crypto.getRandomValues(new Uint8Array(12)); // 96-bit IV
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv }, key, arrayBuffer
+  );
+  // Bundle: [IV (12 bytes)] + [ciphertext]
+  const out = new Uint8Array(12 + ciphertext.byteLength);
+  out.set(iv);
+  out.set(new Uint8Array(ciphertext), 12);
+  return out.buffer;
+}
+
+async function decryptFile(key, arrayBuffer) {
+  const data       = new Uint8Array(arrayBuffer);
+  const iv         = data.slice(0, 12);
+  const ciphertext = data.slice(12);
+  return await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv }, key, ciphertext
+  );
+}
+
+// ════════════════════════════════════════════════
+//  MAIN — ENCRYPTION FLOW
+// ════════════════════════════════════════════════
+async function startEncryption() {
+  if (selectedFiles.length === 0) return;
+
+  const btn = document.getElementById('enc-btn');
+  btn.disabled = true;
+
+  // clear previous results
+  document.getElementById('enc-results').innerHTML = '';
+
+  await termTypeLog('Initializing RansomLab encryption engine...', 't-info', 20);
+  await sleep(200);
+  termLog('Generating AES-256-GCM master key via Web Crypto API...', 't-dim');
+  await sleep(300);
+
+  // Generate key
+  encryptedKey    = await generateKey();
+  encryptedKeyB64 = await exportKeyB64(encryptedKey);
+
+  // Show key in UI
+  const kvEl = document.getElementById('key-value-display');
+  kvEl.classList.remove('key-empty');
+  kvEl.textContent = encryptedKeyB64;
+  document.getElementById('copy-btn').disabled = false;
+
+  termLog(`✓ Key generated: ${encryptedKeyB64.slice(0,20)}...`, 't-success');
+  await sleep(200);
+  termLog(`✓ Key length: 256-bit (32 bytes)`, 't-success');
+  await sleep(150);
+  termLog(`Processing ${selectedFiles.length} file(s)...`, 't-info');
+  await sleep(200);
+
+  const results     = [];
+  let firstCipher   = null;
+
+  for (let i = 0; i < selectedFiles.length; i++) {
+    const file = selectedFiles[i];
+    const pct  = ((i) / selectedFiles.length) * 100;
+
+    setProgress(pct, `Encrypting ${file.name}...`);
+    termLog(`[${i+1}/${selectedFiles.length}] Reading: ${file.name}`, 't-dim');
+    await sleep(80);
+
+    const buf = await file.arrayBuffer();
+
+    termLog(`[${i+1}/${selectedFiles.length}] Encrypting: ${file.name} (${fmtSize(buf.byteLength)})`, 't-text');
+    await sleep(120 + Math.random()*80);
+
+    const encrypted = await encryptFile(encryptedKey, buf);
+
+    termLog(`[${i+1}/${selectedFiles.length}] ✓ Done: ${file.name} → ${file.name}.locked`, 't-success');
+
+    results.push({ name: file.name, data: encrypted });
+    if (i === 0) firstCipher = encrypted;
+
+    setProgress(((i+1) / selectedFiles.length) * 100, `Encrypted: ${file.name}`);
+    await sleep(60);
+  }
+
+  // Hex dump of first encrypted file
+  if (firstCipher) {
+    const cipherBytes = new Uint8Array(firstCipher);
+    document.getElementById('hex-cipher').innerHTML = renderHexDump(cipherBytes.slice(0, 128));
+  }
+
+  await sleep(200);
+  termLog('All files encrypted. Preparing downloads...', 't-info');
+  await sleep(200);
+
+  // Render results & auto-download
+  const resEl = document.getElementById('enc-results');
+  resEl.innerHTML = '';
+
+  for (const r of results) {
+    const blob = new Blob([r.data], { type: 'application/octet-stream' });
+    const url  = URL.createObjectURL(blob);
+    const item = document.createElement('div');
+    item.className = 'result-item';
+    item.innerHTML = `
+      <span>${fileIcon('x.locked')}</span>
+      <span class="ri-name" title="${r.name}.locked">${r.name}.locked</span>
+      <span class="ri-status">✓ ENCRYPTED</span>
+      <button class="ri-dl" onclick="dlBlob('${url}', '${r.name}.locked')">↓ DL</button>
+    `;
+    resEl.appendChild(item);
+    // auto-trigger download
+    const a = document.createElement('a');
+    a.href = url; a.download = r.name + '.locked'; a.click();
+    await sleep(150);
+  }
+
+  termLog('════════════════════════════════', 't-dim');
+  await termTypeLog('ENCRYPTION COMPLETE. Save your key!', 't-warn', 25);
+  termLog(`Key: ${encryptedKeyB64}`, 't-dim');
+
+  setProgress(100, 'Complete!');
+  await sleep(1500);
+  hideProgress();
+  btn.disabled = false;
+
+  // Show ransom modal
+  openRansomModal(encryptedKeyB64, selectedFiles.length);
+}
+
+// ════════════════════════════════════════════════
+//  RANSOM MODAL
+// ════════════════════════════════════════════════
+function openRansomModal(keyB64, count) {
+  document.getElementById('modal-key-value').textContent = keyB64;
+  document.getElementById('modal-note').textContent =
+    `${count} file(s) have been encrypted using\nAES-256-GCM — a military-grade symmetric cipher.\n\nWithout the decryption key, your files are\nmathematically unrecoverable.\n\nThis is a SAFE SIMULATION. No actual harm was done.\nThis tool demonstrates how real ransomware operates\nto help you understand the threat landscape.`;
+
+  document.getElementById('modal-overlay').classList.add('open');
+  startTimer(59 * 60 + 59);
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+function startTimer(secs) {
+  let s = secs;
+  timerInterval = setInterval(() => {
+    s--;
+    if (s <= 0) { clearInterval(timerInterval); return; }
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    document.getElementById('modal-timer').textContent =
+      [h,m,sec].map(x => String(x).padStart(2,'0')).join(':');
+  }, 1000);
+}
+
+function copyModalKey() {
+  const key = document.getElementById('modal-key-value').textContent;
+  navigator.clipboard.writeText(key).then(() => {
+    closeModal();
+    switchTab('dec');
+    const inp = document.getElementById('dec-key-input');
+    inp.value = key;
+    validateKey(inp);
+    termLog('Key pasted from ransom note. Load .locked files to decrypt.', 't-info', 'dec');
+  });
+}
+
+// ════════════════════════════════════════════════
+//  KEY COPY
+// ════════════════════════════════════════════════
+function copyKey() {
+  if (!encryptedKeyB64) return;
+  navigator.clipboard.writeText(encryptedKeyB64).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = 'COPIED!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'COPY'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// ════════════════════════════════════════════════
+//  DECRYPTOR FILE HANDLING
+// ════════════════════════════════════════════════
+function handleDecFiles(files) {
+  lockedFiles = [];
+  for (const f of files) {
+    if (f.name.endsWith('.locked')) lockedFiles.push(f);
+    else termLog(`⚠ Skipped (not .locked): ${f.name}`, 't-warn', 'dec');
+  }
+
+  const el = document.getElementById('dec-file-list');
+  el.innerHTML = lockedFiles.map((f,i) => `
+    <div class="file-item">
+      <span class="file-item-icon">🔒</span>
+      <span class="file-item-name" title="${f.name}">${f.name}</span>
+      <span class="file-item-size">${fmtSize(f.size)}</span>
+    </div>
+  `).join('');
+
+  if (lockedFiles.length > 0)
+    termLog(`[+] ${lockedFiles.length} .locked file(s) loaded`, 't-info', 'dec');
+
+  updateDecBtn();
+}
+
+// ════════════════════════════════════════════════
+//  KEY VALIDATION
+// ════════════════════════════════════════════════
+function validateKey(el) {
+  const val = el.value.trim();
+  const statusEl = document.getElementById('key-status');
+  el.classList.remove('valid', 'invalid');
+
+  if (!val) {
+    statusEl.innerHTML = '<span class="status idle"><span class="status-dot"></span>Awaiting key input</span>';
+    updateDecBtn();
+    return;
+  }
+
+  try {
+    const decoded = atob(val);
+    if (decoded.length === 32) {
+      el.classList.add('valid');
+      statusEl.innerHTML = '<span class="status success"><span class="status-dot"></span>Valid 256-bit AES key detected</span>';
+    } else {
+      el.classList.add('invalid');
+      statusEl.innerHTML = `<span class="status error"><span class="status-dot"></span>Invalid key length: ${decoded.length * 8}-bit (need 256-bit)</span>`;
+    }
+  } catch {
+    el.classList.add('invalid');
+    statusEl.innerHTML = '<span class="status error"><span class="status-dot"></span>Invalid base64 encoding</span>';
+  }
+  updateDecBtn();
+}
+
+function isValidKey() {
+  const val = document.getElementById('dec-key-input').value.trim();
+  try {
+    return atob(val).length === 32;
+  } catch { return false; }
+}
+
+function updateDecBtn() {
+  document.getElementById('dec-btn').disabled = !(lockedFiles.length > 0 && isValidKey());
+}
+
+async function pasteKey() {
+  try {
+    const text = await navigator.clipboard.readText();
+    const inp  = document.getElementById('dec-key-input');
+    inp.value  = text.trim();
+    validateKey(inp);
+  } catch {
+    termLog('⚠ Clipboard access denied. Paste manually.', 't-warn', 'dec');
+  }
+}
+
+function clearDecryptor() {
+  lockedFiles = [];
+  document.getElementById('dec-file-list').innerHTML = '';
+  document.getElementById('dec-key-input').value = '';
+  document.getElementById('key-status').innerHTML = '<span class="status idle"><span class="status-dot"></span>Awaiting key input</span>';
+  document.getElementById('dec-results').innerHTML = '<div style="font-size:11px; color:var(--muted)">No files decrypted yet.</div>';
+  document.getElementById('dec-stats-card').style.display = 'none';
+  document.getElementById('dec-key-input').classList.remove('valid','invalid');
+  updateDecBtn();
+}
+
+// ════════════════════════════════════════════════
+//  MAIN — DECRYPTION FLOW
+// ════════════════════════════════════════════════
+async function startDecryption() {
+  if (lockedFiles.length === 0 || !isValidKey()) return;
+
+  const btn = document.getElementById('dec-btn');
+  btn.disabled = true;
+
+  document.getElementById('dec-results').innerHTML = '';
+
+  const keyB64 = document.getElementById('dec-key-input').value.trim();
+
+  await termTypeLog('Initializing decryption engine...', 't-info', 20, 'dec');
+  await sleep(200);
+  termLog('Importing AES-256-GCM key...', 't-dim', 'dec');
+  await sleep(300);
+
+  let key;
+  try {
+    key = await importKeyB64(keyB64);
+    termLog('✓ Key imported successfully', 't-success', 'dec');
+  } catch(e) {
+    termLog('✗ Failed to import key: ' + e.message, 't-warn', 'dec');
+    btn.disabled = false;
+    return;
+  }
+
+  await sleep(200);
+  termLog(`Decrypting ${lockedFiles.length} file(s)...`, 't-info', 'dec');
+
+  const resEl = document.getElementById('dec-results');
+  resEl.innerHTML = '';
+
+  let ok = 0, fail = 0;
+
+  for (let i = 0; i < lockedFiles.length; i++) {
+    const f   = lockedFiles[i];
+    const pct = (i / lockedFiles.length) * 100;
+    const origName = f.name.replace(/\.locked$/, '');
+
+    setProgress(pct, `Decrypting ${f.name}...`, 'dec');
+    termLog(`[${i+1}/${lockedFiles.length}] Processing: ${f.name}`, 't-dim', 'dec');
+    await sleep(100);
+
+    const buf = await f.arrayBuffer();
+
+    const item = document.createElement('div');
+    item.className = 'result-item';
+
+    try {
+      const decrypted = await decryptFile(key, buf);
+
+      termLog(`[${i+1}/${lockedFiles.length}] ✓ Decrypted: ${origName}`, 't-success', 'dec');
+
+      const blob = new Blob([decrypted], { type: guessMime(origName) });
+      const url  = URL.createObjectURL(blob);
+
+      item.innerHTML = `
+        <span>${fileIcon(origName)}</span>
+        <span class="ri-name" title="${origName}">${origName}</span>
+        <span class="ri-status" style="color:#22c55e">✓ RECOVERED</span>
+        <button class="ri-dl" onclick="dlBlob('${url}','${origName}')">↓ DL</button>
+      `;
+      ok++;
+
+      const a = document.createElement('a');
+      a.href = url; a.download = origName; a.click();
+    } catch(e) {
+      termLog(`[${i+1}/${lockedFiles.length}] ✗ Failed: ${f.name} — Wrong key or corrupted`, 't-warn', 'dec');
+      item.innerHTML = `
+        <span>❌</span>
+        <span class="ri-name" title="${f.name}">${f.name}</span>
+        <span class="ri-status" style="color:var(--fuchsia)">✗ FAILED</span>
+        <span style="font-size:10px;color:var(--muted)">Wrong key</span>
+      `;
+      fail++;
+    }
+
+    resEl.appendChild(item);
+    setProgress(((i+1) / lockedFiles.length) * 100, '', 'dec');
+    await sleep(80);
+  }
+
+  await sleep(200);
+  termLog('════════════════════════════════', 't-dim', 'dec');
+  await termTypeLog(`DECRYPTION COMPLETE · ${ok} recovered · ${fail} failed`, ok > 0 ? 't-success' : 't-warn', 22, 'dec');
+
+  setProgress(100, 'Complete!', 'dec');
+  await sleep(1500);
+  hideProgress('dec');
+  btn.disabled = false;
+
+  // Stats
+  document.getElementById('dec-stats-card').style.display = 'block';
+  document.getElementById('stat-total').textContent = lockedFiles.length;
+  document.getElementById('stat-ok').textContent    = ok;
+  document.getElementById('stat-fail').textContent  = fail;
+}
+
+// ════════════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════════════
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function dlBlob(url, name) {
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.click();
+}
+
+function guessMime(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  const map = {
+    txt:'text/plain', html:'text/html', css:'text/css', js:'text/javascript',
+    json:'application/json', pdf:'application/pdf',
+    png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', gif:'image/gif', webp:'image/webp',
+    mp3:'audio/mpeg', mp4:'video/mp4', zip:'application/zip',
+  };
+  return map[ext] || 'application/octet-stream';
+}
+
+// ════════════════════════════════════════════════
+//  DRAG AND DROP
+// ════════════════════════════════════════════════
+function setupDrop(zoneId, handler) {
+  const zone = document.getElementById(zoneId);
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('dragover');
+    handler(e.dataTransfer.files);
+  });
+}
+
+setupDrop('drop-zone',     handleFiles);
+setupDrop('dec-drop-zone', handleDecFiles);
+</script>
+</body>
+</html>
